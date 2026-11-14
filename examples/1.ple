@@ -1,3 +1,4 @@
 begin
-  skip
+  let var: int = 42;
+  if var > 40 then pass
 end

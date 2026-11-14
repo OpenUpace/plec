@@ -2,9 +2,9 @@
 
 Welcome to ple! This is a small programming language.
 
-> **Warning!!!**
-> 
-> Ple Compiler(plec) is currently a **personal experimental** project now. The code and APIs are **unstable**. **DO NOT** use in production environments!!!
+> **Note**
+>
+> Ple has many experimental features and hacks, you could disregard them when you are using ple.
 
 ## Compile
 You should install `git` and `opam` then:
@@ -12,7 +12,7 @@ You should install `git` and `opam` then:
 $ git clone https://github.com/OpenUpace/plec.git
 $ cd plec
 $ opam install . --with-test --deps-only -y
-$ dune exec plec -- -c "while true do skip" # Run the programming
+$ dune exec plec -- examples/1.ple # Run the programming
 ```
 
 ## Features
@@ -21,7 +21,7 @@ $ dune exec plec -- -c "while true do skip" # Run the programming
 ---
 
 ## Acknowledgments
-Many implementations.
+Many compiler implementations which are written in OCaml.
 
 ## Contributing
 We thank you for contributing plec. Please read the CONTRIBUTING.md before contributing.

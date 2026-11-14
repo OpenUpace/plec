@@ -7,12 +7,13 @@
 %token EOF
 %token PLUS MINUS TIMES GT LT
 %token ASSIGN
-%token SKIP
+%token PASS
 %token TRUE FALSE
 %token IF THEN ELSE
 %token WHILE DO
-%token BEGIN END
-%token LPAREN RPAREN SEMICOLON
+%token LET BEGIN END
+%token LPAREN RPAREN SEMICOLON COLON
+%token TINT TBOOL TUNIT
 
 %right ASSIGN
 %nonassoc GT LT
@@ -26,10 +27,11 @@ prog:
   | s = stmt EOF { s }
 
 stmt:
-  | e = expr SEMICOLON { ExprStmt e }
-  | SKIP { Skip }
+  | PASS { Pass }
   | IF e = expr THEN s1 = stmt ELSE s2 = stmt { If (e, s1, s2) }
+  | IF e = expr THEN s = stmt { If (e, s, Pass) }
   | WHILE e = expr DO s = stmt { While (e, s) }
+  | LET x = ID COLON t = typ ASSIGN e = expr SEMICOLON { VarDecl (t, x, e)}
   | BEGIN lst = list(stmt) END { Block (lst) }
 
 expr:
@@ -42,6 +44,11 @@ expr:
   | e1 = expr GT e2 = expr { BinOp (Gt, e1, e2) }
   | e1 = expr LT e2 = expr { BinOp (Lt, e1, e2) }
   | id = ID ASSIGN e = expr { Assign (id, e) }
+
+typ:
+  | TINT { TInt }
+  | TBOOL { TBool }
+  | TUNIT { TUnit }
 
 literal:
   | n = INT { IntLit n }

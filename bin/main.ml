@@ -16,6 +16,7 @@
 
 open Plec
 open Ast
+open Analytics
 
 (* Main *)
 let usage_msg = "plec [--verbose] <file>"
@@ -41,6 +42,8 @@ let main filename =
     let buf = Sedlexing.Utf8.from_string content in
     let tokenize, lexbuf = Lexer.tokenize buf in
     let result = Parser.prog tokenize lexbuf in
+    let symMap = Hashtbl.create 0 in
+    type_check_stmt symMap result;
     print_endline (string_of_stmt result)
   with Sys_error msg -> Printf.printf "Error: %s\n" msg
 
