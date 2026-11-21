@@ -23,16 +23,20 @@ type expr =
   | Lit of literal
   | Var of id
   | BinOp of binop * expr * expr
-  | Assign of id * expr (* x = e *)
+  | Call of expr * expr list
 
 type stmt =
   | Pass
+  | Assign of id * expr (* x = e *)
   | If of expr * stmt * stmt
   | While of expr * stmt
   | VarDecl of typ * id * expr (* let var: ty = e *)
   | Block of stmt list
+  | Return of expr
+  | FunDecl of
+      id * (id * typ) list * typ * stmt (* fn function_name(a: typ, ...) : typ stmt *)
 
-type prog = stmt
+type prog = stmt list
 
 (* Printer *)
 let string_of_literal = function
@@ -57,17 +61,24 @@ let rec string_of_expr = function
   | Var id -> id
   | BinOp (op, e1, e2) ->
       string_of_expr e1 ^ " " ^ string_of_binop op ^ " " ^ string_of_expr e2
-  | Assign (id, e) -> id ^ " = " ^ string_of_expr e
+  | Call (e, lst) -> string_of_expr e ^ string_of_expr_list lst
+
+and string_of_expr_list lst =
+  let elements = List.map string_of_expr lst in
+  "[" ^ String.concat "; " elements ^ "]"
 
 let rec string_of_stmt = function
   | Pass -> " pass "
+  | Assign (x, e) -> x ^ " = " ^ string_of_expr e
   | If (e, s1, s2) ->
-      " if " ^ string_of_expr e ^ " then " ^ string_of_stmt s1 ^ "else "
+      " if " ^ string_of_expr e ^ " then " ^ string_of_stmt s1 ^ " else "
       ^ string_of_stmt s2
   | While (e, s) -> " while " ^ string_of_expr e ^ " do " ^ string_of_stmt s
   | VarDecl (t, v, e) ->
       " let " ^ v ^ " : " ^ string_of_type t ^ " = " ^ string_of_expr e
   | Block ls -> " begin " ^ string_of_stmt_list ls ^ " end "
+  | Return e -> " return " ^ string_of_expr e
+  | FunDecl (x, lst, ft, s) -> " Unsupported "
 
 and string_of_stmt_list lst =
   let elements = List.map string_of_stmt lst in

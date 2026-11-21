@@ -12,6 +12,7 @@
 %token IF THEN ELSE
 %token WHILE DO
 %token LET BEGIN END
+%token FN RETURN
 %token LPAREN RPAREN SEMICOLON COLON
 %token TINT TBOOL TUNIT
 
@@ -24,15 +25,17 @@
 
 %%
 prog:
-  | s = stmt EOF { s }
+  | lst = list(stmt) EOF { lst }
 
 stmt:
   | PASS { Pass }
+  | id = ID ASSIGN e = expr SEMICOLON { Assign (id, e) }
   | IF e = expr THEN s1 = stmt ELSE s2 = stmt { If (e, s1, s2) }
   | IF e = expr THEN s = stmt { If (e, s, Pass) }
   | WHILE e = expr DO s = stmt { While (e, s) }
   | LET x = ID COLON t = typ ASSIGN e = expr SEMICOLON { VarDecl (t, x, e)}
   | BEGIN lst = list(stmt) END { Block (lst) }
+  | RETURN e = expr SEMICOLON { Return e }
 
 expr:
   | LPAREN e = expr RPAREN { e }
@@ -43,7 +46,6 @@ expr:
   | e1 = expr TIMES e2 = expr { BinOp (Mul, e1, e2) }
   | e1 = expr GT e2 = expr { BinOp (Gt, e1, e2) }
   | e1 = expr LT e2 = expr { BinOp (Lt, e1, e2) }
-  | id = ID ASSIGN e = expr { Assign (id, e) }
 
 typ:
   | TINT { TInt }

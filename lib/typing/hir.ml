@@ -71,7 +71,6 @@ let rec type_check (s : stmt) acc =
 
 and hir_of_expr = function
   | Var x -> Load x
-  | Assign (x, e) -> Store (x, hir_expr_of_expr e)
   | _ -> failwith "Other expressions cannot emit the HIR!"
 
 and hir_expr_of_expr = function

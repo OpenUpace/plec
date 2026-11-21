@@ -1,4 +1,11 @@
+let a: int = 42;
+
 begin
-  let var: int = 42;
-  if var > 40 then pass
+  let a: int = 32;
+  let b: int = 5;
+  let c: int = 2;
+  let var: int = a + b * c;
+  if var > 40 then var = 50;
 end
+
+a = 50;

@@ -16,18 +16,46 @@
 
 open Ast
 
-let lookup symMap (x : id) =
-  try Hashtbl.find symMap x
-  with Not_found ->
-    let error_info = "Unbound variable '" ^ x ^ "'" in
-    failwith error_info
+type symbol_info = { sym_type : typ; is_mutable : bool }
+type scope = (string, symbol_info) Hashtbl.t
+type symbol_tbl = { mutable scopes : scope list }
 
-let extend symMap (x : id) (info : typ) =
-  if Hashtbl.mem symMap x then begin
-    let error_info = "Redefinition of '" ^ x ^ "'" in
-    failwith error_info
-  end
-  else Hashtbl.replace symMap x info
+let create () = { scopes = [ Hashtbl.create 0 ] }
+
+let enter_scope (symtbl : symbol_tbl) =
+  symtbl.scopes <- Hashtbl.create 0 :: symtbl.scopes
+
+let exit_scope (symtbl : symbol_tbl) =
+  match symtbl.scopes with
+  | [] -> failwith "The scope stack is empty."
+  | [ _ ] -> failwith "Cannot exit the global scope."
+  | _ :: rest -> symtbl.scopes <- rest
+
+let lookup symtbl (x : id) =
+  let rec search = function
+    | [] -> { sym_type = TUnit; is_mutable = false }
+    | scope :: rest -> (
+        try Hashtbl.find scope x
+        with Not_found ->
+          let error_info = "Unbound variable '" ^ x ^ "'" in
+          failwith error_info)
+  in
+  search symtbl.scopes
+
+let rec extend symtbl (x : id) (info : symbol_info) =
+  match symtbl.scopes with
+  | [] -> failwith "The scope stack is empty."
+  | top :: rest ->
+      if Hashtbl.mem top x then
+        let error_info = "Redefinition of '" ^ x ^ "'" in
+        failwith error_info
+      else (
+        Hashtbl.replace top x info;
+        symtbl.scopes <- top :: rest)
+
+(* Check whether x is defined in current scope. *)
+let is_defined symtbl x : bool =
+  match symtbl.scopes with [] -> false | top :: _ -> Hashtbl.mem top x
 
 let typ_mismatch t1 t2 =
   let error_info =
@@ -36,59 +64,80 @@ let typ_mismatch t1 t2 =
   in
   failwith error_info
 
-let rec typeof symMap = function
-  | Lit l -> typeof_lit symMap l
-  | Var x -> lookup symMap x
-  | BinOp (op, e1, e2) -> typeof_binop symMap op e1 e2
-  | Assign (x, e) -> typeof_assign symMap x e
+let rec typeof symtbl = function
+  | Lit l -> typeof_lit symtbl l
+  | Var x -> lookup symtbl x
+  | BinOp (op, e1, e2) -> typeof_binop symtbl op e1 e2
+  | _ -> { sym_type = TUnit; is_mutable = false }
 
-and typeof_lit symMap lit =
-  match lit with IntLit _ -> TInt | BoolLit _ -> TBool | UnitLit _ -> TUnit
+and typeof_lit symtbl lit =
+  match lit with
+  | IntLit _ -> { sym_type = TInt; is_mutable = false }
+  | BoolLit _ -> { sym_type = TBool; is_mutable = false }
+  | UnitLit _ -> { sym_type = TUnit; is_mutable = false }
 
 (*
  * HACK: Because we are not implemented the type inference; thus, the type of result is empty in error information.
  *)
-and typeof_binop symMap op e1 e2 =
+and typeof_binop symtbl op e1 e2 =
   match op with
   | Add | Sub | Mul ->
-      let t1, t2 = (typeof symMap e1, typeof symMap e2) in
-      if t1 = TInt && t2 = TInt then TInt
+      let info1, info2 = (typeof symtbl e1, typeof symtbl e2) in
+      if info1.sym_type = TInt && info2.sym_type = TInt then
+        { sym_type = TInt; is_mutable = false }
       else
         typ_mismatch
-          (string_of_type t1 ^ " -> " ^ string_of_type t2 ^ " -> ?")
+          (string_of_type info1.sym_type
+          ^ " -> "
+          ^ string_of_type info2.sym_type
+          ^ " -> ?")
           (string_of_type TInt)
   | Gt | Lt ->
-      let t1, t2 = (typeof symMap e1, typeof symMap e2) in
-      if t1 = t2 then TBool else failwith "Type mismatch."
+      let info1, info2 = (typeof symtbl e1, typeof symtbl e2) in
+      if info1.sym_type = info2.sym_type then
+        { sym_type = TBool; is_mutable = false }
+      else failwith "Type mismatch."
 
-and typeof_assign symMap x e =
-  let t1 = typeof symMap e in
-  extend symMap x t1;
-  TUnit
-
-let rec type_check_stmt symMap (s : stmt) =
+let rec type_check_stmt symtbl (s : stmt) =
   match s with
   | Pass -> ()
+  | Assign (x, e) ->
+      let x_info = lookup symtbl x in
+      let t1 = typeof symtbl e in
+      if x_info.is_mutable = true then
+        if x_info.sym_type = t1.sym_type then ()
+        else
+          typ_mismatch
+            (string_of_type x_info.sym_type)
+            (string_of_type t1.sym_type)
+      else failwith ("Variable '" ^ x ^ "'is immutable.")
   | If (e, s1, s2) ->
-      let e_t = typeof symMap e in
-      if e_t != TBool then
-        typ_mismatch (string_of_type e_t) (string_of_type TBool)
+      let e_info = typeof symtbl e in
+      if e_info.sym_type != TBool then
+        typ_mismatch (string_of_type e_info.sym_type) (string_of_type TBool)
       else begin
-        type_check_stmt symMap s1;
-        type_check_stmt symMap s2;
+        type_check_stmt symtbl s1;
+        type_check_stmt symtbl s2;
         ()
       end
   | While (e, s) ->
-      let e_t = typeof symMap e in
-      if e_t != TBool then
-        typ_mismatch (string_of_type e_t) (string_of_type TBool)
+      let e_info = typeof symtbl e in
+      if e_info.sym_type != TBool then
+        typ_mismatch (string_of_type e_info.sym_type) (string_of_type TBool)
       else begin
-        type_check_stmt symMap s;
+        type_check_stmt symtbl s;
         ()
       end
   | VarDecl (t, x, e) ->
-      extend symMap x t;
-      let e_t = typeof symMap e in
-      if e_t != t then typ_mismatch (string_of_type e_t) (string_of_type t)
+      extend symtbl x { sym_type = t; is_mutable = true };
+      let e_info = typeof symtbl e in
+      if e_info.sym_type != t then
+        typ_mismatch (string_of_type e_info.sym_type) (string_of_type t)
       else ()
-  | Block stmt_lst -> List.iter (fun x -> type_check_stmt symMap x) stmt_lst
+  | Block stmt_lst ->
+      (* A statement block creates a new scope; 
+         thus, that enables varible shadowing *)
+      enter_scope symtbl;
+      List.iter (fun x -> type_check_stmt symtbl x) stmt_lst;
+      exit_scope symtbl
+  | _ -> ()

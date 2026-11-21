@@ -42,9 +42,9 @@ let main filename =
     let buf = Sedlexing.Utf8.from_string content in
     let tokenize, lexbuf = Lexer.tokenize buf in
     let result = Parser.prog tokenize lexbuf in
-    let symMap = Hashtbl.create 0 in
-    type_check_stmt symMap result;
-    print_endline (string_of_stmt result)
+    let symtbl = create () in
+    List.iter (fun x -> type_check_stmt symtbl x) result;
+    print_endline (string_of_stmt_list result)
   with Sys_error msg -> Printf.printf "Error: %s\n" msg
 
 let () =
