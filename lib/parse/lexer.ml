@@ -41,6 +41,8 @@ let rec token buf =
   | "false" -> Parser.FALSE
   | "int" -> Parser.TINT
   | "bool" -> Parser.TBOOL
+  | "return" -> Parser.RETURN
+  | "fn" -> Parser.FN
   | "()" -> Parser.TUNIT
   | '(' -> Parser.LPAREN
   | ')' -> Parser.RPAREN
@@ -51,6 +53,7 @@ let rec token buf =
   | '<' -> Parser.LT
   | ';' -> Parser.SEMICOLON
   | ':' -> Parser.COLON
+  | ',' -> Parser.COMMA
   | Plus white_space -> token buf
   | id -> Parser.ID (Sedlexing.Utf8.lexeme buf)
   | eof -> Parser.EOF

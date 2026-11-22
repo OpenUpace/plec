@@ -13,7 +13,7 @@
 %token WHILE DO
 %token LET BEGIN END
 %token FN RETURN
-%token LPAREN RPAREN SEMICOLON COLON
+%token LPAREN RPAREN SEMICOLON COLON COMMA
 %token TINT TBOOL TUNIT
 
 %right ASSIGN
@@ -36,6 +36,7 @@ stmt:
   | LET x = ID COLON t = typ ASSIGN e = expr SEMICOLON { VarDecl (t, x, e)}
   | BEGIN lst = list(stmt) END { Block (lst) }
   | RETURN e = expr SEMICOLON { Return e }
+  | FN name = ID LPAREN args = separated_list(COMMA, arg); RPAREN COLON t = typ s = stmt { FunDecl (name, args, t, s) }
 
 expr:
   | LPAREN e = expr RPAREN { e }
@@ -57,3 +58,6 @@ literal:
   | TRUE { BoolLit true }
   | FALSE { BoolLit false }
   | LPAREN RPAREN { UnitLit () }
+
+arg:
+  k = ID; COLON; v = typ { (k, v) }

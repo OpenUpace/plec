@@ -1,11 +1,12 @@
 let a: int = 42;
 
-begin
+fn foo(test: int) : int begin
   let a: int = 32;
   let b: int = 5;
   let c: int = 2;
   let var: int = a + b * c;
   if var > 40 then var = 50;
+  return 42;
 end
 
 a = 50;
