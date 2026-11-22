@@ -17,7 +17,7 @@
 type id = string
 type literal = IntLit of int | BoolLit of bool | UnitLit of unit
 type binop = Add | Sub | Mul | Gt | Lt
-type typ = TInt | TBool | TUnit
+type typ = TInt | TBool | TUnit | TArrow of typ * typ | TUnknown
 
 type expr =
   | Lit of literal
@@ -34,7 +34,10 @@ type stmt =
   | Block of stmt list
   | Return of expr
   | FunDecl of
-      id * (id * typ) list * typ * stmt (* fn function_name(a: typ, ...) : typ stmt *)
+      id
+      * (id * typ) list
+      * typ
+      * stmt (* fn function_name(a: typ, ...) : typ stmt *)
 
 type prog = stmt list
 
@@ -44,10 +47,12 @@ let string_of_literal = function
   | BoolLit b -> string_of_bool b
   | UnitLit u -> "()"
 
-let string_of_type = function
+let rec string_of_type = function
   | TInt -> "int"
   | TBool -> "bool"
   | TUnit -> "unit"
+  | TArrow (t1, t2) -> string_of_type t1 ^ " -> " ^ string_of_type t2
+  | TUnknown -> "?"
 
 let string_of_binop = function
   | Add -> "+"
