@@ -27,7 +27,7 @@ type expr =
 
 type stmt =
   | Pass
-  | Assign of id * expr (* x = e *)
+  | Assign of expr * expr (* x = e *)
   | If of expr * stmt * stmt
   | While of expr * stmt
   | VarDecl of typ * id * expr (* let var: ty = e *)
@@ -74,7 +74,7 @@ and string_of_expr_list lst =
 
 let rec string_of_stmt = function
   | Pass -> " pass "
-  | Assign (x, e) -> x ^ " = " ^ string_of_expr e
+  | Assign (x, e) -> string_of_expr x ^ " = " ^ string_of_expr e
   | If (e, s1, s2) ->
       " if " ^ string_of_expr e ^ " then " ^ string_of_stmt s1 ^ " else "
       ^ string_of_stmt s2
@@ -83,7 +83,9 @@ let rec string_of_stmt = function
       " let " ^ v ^ " : " ^ string_of_type t ^ " = " ^ string_of_expr e
   | Block ls -> " begin " ^ string_of_stmt_list ls ^ " end "
   | Return e -> " return " ^ string_of_expr e
-  | FunDecl (x, lst, ft, s) -> " Unsupported "
+  | FunDecl (x, lst, ft, s) ->
+      " fn " ^ x ^ " Unsupported " ^ " : " ^ string_of_type ft
+      ^ string_of_stmt s
 
 and string_of_stmt_list lst =
   let elements = List.map string_of_stmt lst in

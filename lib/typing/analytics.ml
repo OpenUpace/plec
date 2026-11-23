@@ -83,8 +83,8 @@ and typeof_binop symtbl op e1 e2 =
   match op with
   | Add | Sub | Mul ->
       let info1, info2 = (typeof symtbl e1, typeof symtbl e2) in
-      if info1.sym_type = TInt && info2.sym_type = TInt then
-        { sym_type = TInt; is_mutable = false }
+      if info1.sym_type = info2.sym_type then
+        { sym_type = info1.sym_type; is_mutable = false }
       else
         typ_mismatch
           (TArrow (info1.sym_type, TArrow (info2.sym_type, TUnknown)))
@@ -99,12 +99,11 @@ let rec type_check_stmt symtbl (s : stmt) =
   match s with
   | Pass -> ()
   | Assign (x, e) ->
-      let x_info = lookup symtbl x in
-      let t1 = typeof symtbl e in
+      let x_info, t1 = (typeof symtbl x, typeof symtbl e) in
       if x_info.is_mutable = true then
         if x_info.sym_type = t1.sym_type then ()
         else typ_mismatch x_info.sym_type t1.sym_type
-      else failwith ("Variable '" ^ x ^ "'is immutable.")
+      else failwith ("Variable '" ^ string_of_expr x ^ "'is immutable.")
   | If (e, s1, s2) ->
       let e_info = typeof symtbl e in
       if e_info.sym_type != TBool then typ_mismatch e_info.sym_type TBool
@@ -121,13 +120,15 @@ let rec type_check_stmt symtbl (s : stmt) =
         ()
       end
   | VarDecl (t, x, e) ->
-      extend symtbl x { sym_type = t; is_mutable = true };
       let e_info = typeof symtbl e in
-      if e_info.sym_type != t then typ_mismatch e_info.sym_type t else ()
+      if e_info.sym_type <> t then typ_mismatch e_info.sym_type t
+      else (
+        extend symtbl x { sym_type = t; is_mutable = true };
+        ())
   | Block stmt_lst ->
       (* A statement block creates a new scope; 
          thus, that enables varible shadowing *)
       enter_scope symtbl;
       List.iter (fun x -> type_check_stmt symtbl x) stmt_lst;
       exit_scope symtbl
-  | _ -> ()
+  | _ -> failwith "Unsupported!"
