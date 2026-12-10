@@ -36,7 +36,8 @@ stmt:
   | LET x = ID COLON t = typ ASSIGN e = expr SEMICOLON { VarDecl (t, x, e)}
   | BEGIN lst = list(stmt) END { Block (lst) }
   | RETURN e = expr SEMICOLON { Return e }
-  | FN name = ID LPAREN args = separated_list(COMMA, arg); RPAREN COLON t = typ s = stmt { FunDecl (name, args, t, s) }
+  | FN name = ID LPAREN args = separated_list(COMMA, arg); RPAREN COLON t = typ BEGIN s = list(stmt) END { FunDecl (name, args, t, Some s) }
+  | FN name = ID LPAREN args = separated_list(COMMA, arg); RPAREN COLON t = typ { FunDecl (name, args, t, None) }
 
 expr:
   | LPAREN e = expr RPAREN { e }
@@ -47,6 +48,7 @@ expr:
   | e1 = expr TIMES e2 = expr { BinOp (Mul, e1, e2) }
   | e1 = expr GT e2 = expr { BinOp (Gt, e1, e2) }
   | e1 = expr LT e2 = expr { BinOp (Lt, e1, e2) }
+  | id = ID LPAREN e = separated_list(COMMA, expr) RPAREN { Call(id, e) }
 
 typ:
   | TINT { TInt }

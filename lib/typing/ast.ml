@@ -19,11 +19,19 @@ type literal = IntLit of int | BoolLit of bool | UnitLit of unit
 type binop = Add | Sub | Mul | Gt | Lt
 type typ = TInt | TBool | TUnit | TArrow of typ * typ | TUnknown
 
+let rec equal t1 t2 =
+  match (t1, t2) with
+  | TInt, TInt -> true
+  | TBool, TBool -> true
+  | TUnit, TUnit -> true
+  | TArrow (tl1, tr1), TArrow (tl2, tr2) -> equal tl1 tl2 = equal tr1 tr2
+  | _ -> false
+
 type expr =
   | Lit of literal
   | Var of id
   | BinOp of binop * expr * expr
-  | Call of expr * expr list
+  | Call of id * expr list
 
 type stmt =
   | Pass
@@ -37,7 +45,7 @@ type stmt =
       id
       * (id * typ) list
       * typ
-      * stmt (* fn function_name(a: typ, ...) : typ stmt *)
+      * stmt list option (* fn function_name(a: typ, ...) : typ [stmt] option *)
 
 type prog = stmt list
 
@@ -66,7 +74,7 @@ let rec string_of_expr = function
   | Var id -> id
   | BinOp (op, e1, e2) ->
       string_of_expr e1 ^ " " ^ string_of_binop op ^ " " ^ string_of_expr e2
-  | Call (e, lst) -> string_of_expr e ^ string_of_expr_list lst
+  | Call (e, lst) -> e ^ string_of_expr_list lst
 
 and string_of_expr_list lst =
   let elements = List.map string_of_expr lst in
@@ -84,9 +92,20 @@ let rec string_of_stmt = function
   | Block ls -> " begin " ^ string_of_stmt_list ls ^ " end "
   | Return e -> " return " ^ string_of_expr e
   | FunDecl (x, lst, ft, s) ->
-      " fn " ^ x ^ " Unsupported " ^ " : " ^ string_of_type ft
-      ^ string_of_stmt s
+      " fn " ^ x ^ " (" ^ string_of_tuple_list lst ^ ") : " ^ string_of_type ft
+      ^ string_of_list_option s string_of_stmt_list
+
+and string_of_tuple (tuple : id * typ) =
+  match tuple with x, t -> x ^ " : " ^ string_of_type t
+
+and string_of_tuple_list (tuple_lst : (id * typ) list) =
+  match tuple_lst with
+  | [] -> " "
+  | hd :: tl -> string_of_tuple hd ^ string_of_tuple_list tl
 
 and string_of_stmt_list lst =
   let elements = List.map string_of_stmt lst in
   "[" ^ String.concat "; " elements ^ "]"
+
+and string_of_list_option (list : 'a list option) (f : 'a list -> string) =
+  match list with None -> " none " | Some lst -> f lst
