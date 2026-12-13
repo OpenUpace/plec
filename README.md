@@ -1,10 +1,10 @@
 ![license](https://img.shields.io/badge/License-Apache_2.0-green)
 
-Welcome to ple! This is a small programming language.
+Welcome to ple and plec! This is a small programming language and its compiler.
 
 > **Note**
 >
-> Ple has many experimental features and hacks, you could disregard them when you are using ple.
+> Ple has many experimental features and hacks now, you might disregard them when you are using ple.
 
 ## Compile
 You should install `git` and `opam` then:
@@ -12,11 +12,12 @@ You should install `git` and `opam` then:
 $ git clone https://github.com/OpenUpace/plec.git
 $ cd plec
 $ opam install . --with-test --deps-only -y
-$ dune exec plec -- examples/1.ple # Run the programming
+$ dune exec plec -- examples/1.ple # Run the example
 ```
 
 ## Features
 - Simple Pascal-like syntax.
+- Simple semantic analysis and stack-based scope.
 
 ---
 
