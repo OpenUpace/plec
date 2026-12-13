@@ -90,22 +90,26 @@ and typeof_call symtbl callee params =
   let length = List.length params in
   let fun_info = lookup_global symtbl callee in
   let fun_params = tarrow_length fun_info.sym_type in
+  let fun_rt = getlast fun_info.sym_type in
   let params_info = List.map (fun e -> typeof symtbl e) params in
   let params_type = List.map gettyp params_info in
   let params_type' =
-    List.fold_right
-      (fun t acc -> TArrow (t, acc))
-      params_type (last params_type)
+    List.fold_right (fun t acc -> TArrow (t, acc)) params_type fun_rt
   in
-  let fun_rt = getlast fun_info.sym_type in
-  let callee_type = TArrow (params_type', fun_rt) in
-  if length <> fun_params then failwith ("p : " ^ string_of_int length ^ " , f : " ^ string_of_int fun_params)
-  else if not (equal fun_info.sym_type callee_type) then failwith "?"
+  if length <> fun_params then
+    failwith
+      ("This expression has " ^ string_of_int length
+     ^ " arguments but the function '" ^ callee ^ "' was expected "
+     ^ string_of_int fun_params ^ " arguments.")
+  else if not (equal fun_info.sym_type params_type') then
+    typ_mismatch params_type' fun_info.sym_type
   else { sym_type = fun_rt; is_mutable = false }
 
-and tarrow_length = function
-  | TArrow (t, acc) -> 1 + tarrow_length acc
-  | _ -> 1
+and tarrow_length t =
+  let rec length_inner acc t =
+    match t with TArrow (t', t2) -> length_inner (acc + 1) t2 | _ -> acc
+  in
+  length_inner 0 t
 
 and gettyp record = match record with { sym_type = t; is_mutable = b } -> t
 
@@ -140,7 +144,10 @@ and typeof_binop symtbl op e1 e2 =
       let info1, info2 = (typeof symtbl e1, typeof symtbl e2) in
       if info1.sym_type = info2.sym_type then
         { sym_type = TBool; is_mutable = false }
-      else failwith "Type mismatch."
+      else
+        typ_mismatch
+          (TArrow (info1.sym_type, TArrow (info2.sym_type, TUnknown)))
+          (TArrow (TUnknown, TArrow (TUnknown, TBool)))
 
 let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
   match s with
@@ -181,14 +188,11 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
           let e_info = typeof symtbl e in
           ctx.ret_typ <- Some e_info.sym_type)
   | FunDecl (fn_name, lsts, rt, s_lst) -> (
-      let params_typ = List.map snd lsts in
+      let params_typ = List.map snd lsts in (* Because (id * typ) list *)
       let params_typ' =
-        List.fold_right
-          (fun t acc -> TArrow (t, acc))
-          params_typ (last params_typ)
+        List.fold_right (fun t acc -> TArrow (t, acc)) params_typ rt
       in
-      let fn_typ = TArrow (params_typ', rt) in
-      extend symtbl fn_name { sym_type = fn_typ; is_mutable = false };
+      extend symtbl fn_name { sym_type = params_typ'; is_mutable = false };
       enter_scope symtbl;
       ctx.ret_typ <- Some rt;
       List.iter

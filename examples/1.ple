@@ -1,13 +1,13 @@
-fn add(a : int, b : int) : int begin
-  return a + b;
+fn add3(a : int, b : int, c : int) : int begin
+  return a + b + c;
 end
 
-fn foo(bar: int) : bool begin
-  bar = 32;
+fn foo(bar : int, bb : bool) : bool begin
+  let a: int = bar - 20;
   let b: int = 5;
   let c: int = 2;
-  let var: int = add(bar, b) * c;
-  if var > 40 then var = 50;
-  let test: bool = var < 50;
+  let var: int = add3(a, b, c) * c;
+  if bb then var = 50; else var = 60;
+  let test: bool = var < 42;
   return test;
 end
