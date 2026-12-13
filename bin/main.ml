@@ -13,7 +13,6 @@
    See the License for the specific language governing permissions and
    limitations under the License.
 *)
-
 open Plec
 open Ast
 open Analytics
@@ -30,7 +29,7 @@ let anon_fun s =
   match !filename with
   | None -> filename := Some s
   | Some _ ->
-      Printf.eprintf "Error: See: \n%s\n" usage_msg;
+      Printf.eprintf "Error: %s\n" usage_msg;
       exit 1
 
 let read_file_to_string filename =
@@ -45,7 +44,7 @@ let main filename =
     let symtbl = create () in
     let ctx = { ret_typ = None } in
     List.iter (fun x -> type_check_stmt symtbl ctx x) result;
-    print_endline (string_of_stmt_list result)
+    print_endline (string_of_list string_of_stmt result)
   with Sys_error msg -> Printf.printf "Error: %s\n" msg
 
 let () =
@@ -55,7 +54,7 @@ let () =
     match !filename with
     | Some f -> f
     | None ->
-        Printf.eprintf "Error: See: \n%s\n" usage_msg;
+        Printf.eprintf "Error: %s\n" usage_msg;
         exit 1
   in
 

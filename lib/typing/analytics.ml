@@ -13,7 +13,6 @@
    See the License for the specific language governing permissions and
    limitations under the License.
 *)
-
 open Ast
 
 type symbol_info = { sym_type : typ; is_mutable : bool }
@@ -29,36 +28,36 @@ let enter_scope (symtbl : symbol_tbl) =
 
 let exit_scope (symtbl : symbol_tbl) =
   match symtbl.scopes with
-  | [] -> failwith "The scope stack is empty."
+  | [] -> failwith "The stack is empty."
   | [ _ ] -> failwith "Cannot exit the global scope."
-  | _ :: rest -> symtbl.scopes <- rest
+  | _ :: xs -> symtbl.scopes <- xs
 
-let lookup symtbl (x : id) =
+let lookup symtbl (sym : string) =
   let rec search = function
     | [] -> { sym_type = TUnknown; is_mutable = false }
-    | top :: rest -> (
-        match Hashtbl.find_opt top x with
+    | x :: xs -> (
+        match Hashtbl.find_opt x sym with
         | Some info -> info
         | None ->
-            let error_info = "Unbound variable '" ^ x ^ "'" in
+            let error_info = "Unbound symbol '" ^ sym ^ "'." in
             failwith error_info)
   in
   search symtbl.scopes
 
-let rec extend symtbl (x : id) (info : symbol_info) =
+let rec extend symtbl (sym : string) (info : symbol_info) =
   match symtbl.scopes with
   | [] -> failwith "The scope stack is empty."
-  | top :: rest ->
-      if Hashtbl.mem top x then
-        let error_info = "Redefinition of '" ^ x ^ "'" in
+  | x :: xs ->
+      if Hashtbl.mem x sym then
+        let error_info = "Redefinition of '" ^ sym ^ "'." in
         failwith error_info
       else (
-        Hashtbl.replace top x info;
-        symtbl.scopes <- top :: rest)
+        Hashtbl.replace x sym info;
+        symtbl.scopes <- x :: xs)
 
-(* Check whether x is defined in current scope. *)
-let is_defined symtbl x : bool =
-  match symtbl.scopes with [] -> false | top :: _ -> Hashtbl.mem top x
+(* Check whether sym is defined in current scope. *)
+let is_defined symtbl sym : bool =
+  match symtbl.scopes with [] -> false | x :: _ -> Hashtbl.mem x sym
 
 let typ_mismatch (t1 : typ) (t2 : typ) =
   let error_info =
@@ -67,59 +66,24 @@ let typ_mismatch (t1 : typ) (t2 : typ) =
   in
   failwith error_info
 
-let rec lookup_global symtbl x =
-  match Hashtbl.find_opt (get_global_scope symtbl) x with
+let rec lookup_global symtbl sym =
+  match Hashtbl.find_opt (get_global_scope symtbl) sym with
   | Some info -> info
   | None ->
-      let error_info = "Unbound variable '" ^ x ^ "'" in
+      let error_info = "Unbound symbol '" ^ sym ^ "'." in
       failwith error_info
 
 and get_global_scope symtbl =
   match List.rev symtbl.scopes with
-  | [] -> failwith "The scope stack is empty."
-  | g :: _ -> g
+  | [] -> failwith "The stack is empty."
+  | global :: _ -> global
 
 (* NOTE: In fact, this function returns symbol_info *)
 let rec typeof symtbl = function
   | Lit l -> typeof_lit symtbl l
-  | Var x -> lookup symtbl x
+  | Var sym -> lookup symtbl sym
   | BinOp (op, e1, e2) -> typeof_binop symtbl op e1 e2
-  | Call (fn_name, params) -> typeof_call symtbl fn_name params
-
-and typeof_call symtbl callee params =
-  let length = List.length params in
-  let fun_info = lookup_global symtbl callee in
-  let fun_params = tarrow_length fun_info.sym_type in
-  let fun_rt = getlast fun_info.sym_type in
-  let params_info = List.map (fun e -> typeof symtbl e) params in
-  let params_type = List.map gettyp params_info in
-  let params_type' =
-    List.fold_right (fun t acc -> TArrow (t, acc)) params_type fun_rt
-  in
-  if length <> fun_params then
-    failwith
-      ("This expression has " ^ string_of_int length
-     ^ " arguments but the function '" ^ callee ^ "' was expected "
-     ^ string_of_int fun_params ^ " arguments.")
-  else if not (equal fun_info.sym_type params_type') then
-    typ_mismatch params_type' fun_info.sym_type
-  else { sym_type = fun_rt; is_mutable = false }
-
-and tarrow_length t =
-  let rec length_inner acc t =
-    match t with TArrow (t', t2) -> length_inner (acc + 1) t2 | _ -> acc
-  in
-  length_inner 0 t
-
-and gettyp record = match record with { sym_type = t; is_mutable = b } -> t
-
-and getlast adt =
-  match adt with
-  | TInt -> TInt
-  | TBool -> TBool
-  | TUnit -> TUnit
-  | TUnknown -> TUnknown
-  | TArrow (t1, t2) -> getlast t2
+  | Call (callee, params) -> typeof_call symtbl callee params
 
 and typeof_lit symtbl lit =
   match lit with
@@ -128,36 +92,71 @@ and typeof_lit symtbl lit =
   | UnitLit _ -> { sym_type = TUnit; is_mutable = false }
 
 (*
- * HACK: Because we are not implemented the type inference; thus, the type of result is empty in error information.
+ * HACK: Because we have not implemented the type inference; thus, the type of result is empty in error information.
  *)
 and typeof_binop symtbl op e1 e2 =
   match op with
   | Add | Sub | Mul ->
-      let info1, info2 = (typeof symtbl e1, typeof symtbl e2) in
-      if info1.sym_type = info2.sym_type then
-        { sym_type = info1.sym_type; is_mutable = false }
+      let e1_info, e2_info = (typeof symtbl e1, typeof symtbl e2) in
+      if e1_info.sym_type = e2_info.sym_type then
+        { sym_type = e1_info.sym_type; is_mutable = false }
       else
         typ_mismatch
-          (TArrow (info1.sym_type, TArrow (info2.sym_type, TUnknown)))
+          (TArrow (e1_info.sym_type, TArrow (e2_info.sym_type, TUnknown)))
           TInt
   | Gt | Lt ->
-      let info1, info2 = (typeof symtbl e1, typeof symtbl e2) in
-      if info1.sym_type = info2.sym_type then
+      let e1_info, e2_info = (typeof symtbl e1, typeof symtbl e2) in
+      if e1_info.sym_type = e2_info.sym_type then
         { sym_type = TBool; is_mutable = false }
       else
         typ_mismatch
-          (TArrow (info1.sym_type, TArrow (info2.sym_type, TUnknown)))
+          (TArrow (e1_info.sym_type, TArrow (e2_info.sym_type, TUnknown)))
           (TArrow (TUnknown, TArrow (TUnknown, TBool)))
+
+and typeof_call symtbl callee params =
+  let length = List.length params in
+  let fn_info = lookup_global symtbl callee in
+  let fn_params = type_length fn_info.sym_type in
+  let fn_rt = get_last fn_info.sym_type in
+  let params_info = List.map (fun e -> typeof symtbl e) params in
+  let params_type = List.map get_type params_info in
+  let params_type' =
+    List.fold_right (fun t acc -> TArrow (t, acc)) params_type fn_rt
+  in
+  if length <> fn_params then
+    failwith
+      ("This expression has " ^ string_of_int length
+     ^ " arguments but the function '" ^ callee ^ "' was expected of "
+     ^ string_of_int fn_params ^ " arguments.")
+  else if equal fn_info.sym_type params_type' then
+    { sym_type = fn_rt; is_mutable = false }
+  else typ_mismatch params_type' fn_info.sym_type
+
+and type_length t =
+  let rec length acc t =
+    match t with TArrow (t1, t2) -> length (acc + 1) t2 | _ -> acc
+  in
+  length 0 t
+
+and get_type record = match record with { sym_type = t; is_mutable = b } -> t
+
+and get_last typ =
+  match typ with
+  | TInt -> TInt
+  | TBool -> TBool
+  | TUnit -> TUnit
+  | TUnknown -> TUnknown
+  | TArrow (t1, t2) -> get_last t2
 
 let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
   match s with
   | Pass -> ()
-  | Assign (x, e) ->
-      let x_info, t1 = (typeof symtbl x, typeof symtbl e) in
-      if x_info.is_mutable = true then
-        if x_info.sym_type = t1.sym_type then ()
-        else typ_mismatch x_info.sym_type t1.sym_type
-      else failwith ("Variable '" ^ string_of_expr x ^ "' is immutable.")
+  | Assign (sym, e) ->
+      let sym_info, e_info = (typeof symtbl sym, typeof symtbl e) in
+      if sym_info.is_mutable = true then
+        if sym_info.sym_type = e_info.sym_type then ()
+        else typ_mismatch sym_info.sym_type e_info.sym_type
+      else failwith ("Variable '" ^ string_of_expr sym ^ "' is immutable.")
   | If (e, s1, s2) ->
       let e_info = typeof symtbl e in
       if e_info.sym_type != TBool then typ_mismatch e_info.sym_type TBool
@@ -171,36 +170,36 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
       else begin
         type_check_stmt symtbl ctx s
       end
-  | VarDecl (t, x, e) ->
+  | VarDecl (t, sym, e) ->
       let e_info = typeof symtbl e in
       if e_info.sym_type <> t then typ_mismatch e_info.sym_type t
-      else extend symtbl x { sym_type = t; is_mutable = true }
-  | Block stmt_lst ->
+      else extend symtbl sym { sym_type = t; is_mutable = true }
+  | Block stmt_list ->
       (* A statement block creates a new scope; 
          thus, that enables varible shadowing *)
       enter_scope symtbl;
-      List.iter (fun x -> type_check_stmt symtbl ctx x) stmt_lst;
+      List.iter (fun s -> type_check_stmt symtbl ctx s) stmt_list;
       exit_scope symtbl
   | Return e -> (
       match ctx.ret_typ with
-      | None -> failwith "This expression not in the function body."
+      | None -> failwith "This expression is not in the function body."
       | Some _ ->
           let e_info = typeof symtbl e in
           ctx.ret_typ <- Some e_info.sym_type)
-  | FunDecl (fn_name, lsts, rt, s_lst) -> (
-      let params_typ = List.map snd lsts in (* Because (id * typ) list *)
-      let params_typ' =
-        List.fold_right (fun t acc -> TArrow (t, acc)) params_typ rt
+  | FunDecl (fn_name, params, rt, stmt_list) -> (
+      let params_type = List.map snd params in
+      let params_type =
+        List.fold_right (fun t acc -> TArrow (t, acc)) params_type rt
       in
-      extend symtbl fn_name { sym_type = params_typ'; is_mutable = false };
+      extend symtbl fn_name { sym_type = params_type; is_mutable = false };
       enter_scope symtbl;
       ctx.ret_typ <- Some rt;
       List.iter
-        (fun (name, typ) ->
-          extend symtbl name { sym_type = typ; is_mutable = true })
-        lsts;
-      match s_lst with
+        (fun (param, param_type) ->
+          extend symtbl param { sym_type = param_type; is_mutable = true })
+        params;
+      match stmt_list with
       | None -> failwith "This function does not have body."
-      | Some s_lst' ->
-          List.iter (fun x -> type_check_stmt symtbl ctx x) s_lst';
+      | Some stmt_list ->
+          List.iter (fun x -> type_check_stmt symtbl ctx x) stmt_list;
           exit_scope symtbl)
