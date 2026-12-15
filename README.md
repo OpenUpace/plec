@@ -4,10 +4,10 @@ Welcome to ple and plec! This is a small programming language and its compiler.
 
 > **Note**
 >
-> Ple has many experimental features and hacks now, you might disregard them when you are using ple.
+> Ple and plec has many experimental features and hacks now, you might disregard them when you are using ple.
 
 ## Compile
-You should install `git` and `opam` then:
+You should install `git` and `opam` then you might execute the following commands.
 ```bash
 $ git clone https://github.com/OpenUpace/plec.git
 $ cd plec
@@ -28,4 +28,4 @@ Many compiler implementations which are written in OCaml.
 We thank you for contributing plec. Please read the CONTRIBUTING.md before contributing.
 
 ## License
-Plec is released under the Apache 2.0 license.
+Plec is licensed under the Apache 2.0 License.
