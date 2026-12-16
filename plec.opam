@@ -12,7 +12,7 @@ depends: [
   "ocaml"
   "dune" {>= "3.22"}
   "sedlex"
-  "menhir"
+  "menhir" {>= "20180523"}
   "ppxlib"
   "ppx_expect" {with-test}
   "alcotest"

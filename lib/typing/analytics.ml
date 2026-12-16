@@ -34,13 +34,13 @@ let exit_scope (symtbl : symbol_tbl) =
 
 let lookup symtbl (sym : string) =
   let rec search = function
-    | [] -> { sym_type = TUnknown; is_mutable = false }
+    | [] ->
+        let error_info = "Unbound symbol '" ^ sym ^ "'." in
+        failwith error_info
     | x :: xs -> (
         match Hashtbl.find_opt x sym with
         | Some info -> info
-        | None ->
-            let error_info = "Unbound symbol '" ^ sym ^ "'." in
-            failwith error_info)
+        | None -> search xs)
   in
   search symtbl.scopes
 
