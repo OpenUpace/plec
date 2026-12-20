@@ -29,7 +29,7 @@ prog:
 
 stmt:
   | PASS { Pass }
-  | id = expr ASSIGN e = expr SEMICOLON { Assign (id, e) }
+  | id = ID ASSIGN e = expr SEMICOLON { Assign (id, e) }
   | IF e = expr THEN s1 = stmt ELSE s2 = stmt { If (e, s1, s2) }
   | IF e = expr THEN s = stmt { If (e, s, Pass) }
   | WHILE e = expr DO s = stmt { While (e, s) }

@@ -33,7 +33,7 @@ type expr =
 
 type stmt =
   | Pass
-  | Assign of expr * expr (* x = e *)
+  | Assign of string * expr (* x = e *)
   | If of expr * stmt * stmt
   | While of expr * stmt
   | VarDecl of typ * string * expr (* let var: ty = e *)
@@ -74,7 +74,7 @@ let rec string_of_expr = function
   | Var string -> string
   | BinOp (op, e1, e2) ->
       string_of_expr e1 ^ " " ^ string_of_binop op ^ " " ^ string_of_expr e2
-  | Call (e, lst) -> e ^ string_of_list string_of_expr lst
+  | Call (callee, params) -> callee ^ string_of_list string_of_expr params
 
 and string_of_literal = function
   | IntLit n -> string_of_int n
@@ -83,7 +83,7 @@ and string_of_literal = function
 
 let rec string_of_stmt = function
   | Pass -> " pass "
-  | Assign (x, e) -> string_of_expr x ^ " = " ^ string_of_expr e
+  | Assign (sym, e) -> sym ^ " = " ^ string_of_expr e
   | If (e, s1, s2) ->
       " if " ^ string_of_expr e ^ " then " ^ string_of_stmt s1 ^ " else "
       ^ string_of_stmt s2
@@ -92,8 +92,8 @@ let rec string_of_stmt = function
       " let " ^ v ^ " : " ^ string_of_type t ^ " = " ^ string_of_expr e
   | Block xs -> " begin " ^ string_of_list string_of_stmt xs ^ " end "
   | Return e -> " return " ^ string_of_expr e
-  | FunDecl (x, params, rt, s) ->
-      " fn " ^ x ^ " ("
+  | FunDecl (sym, params, rt, s) ->
+      " fn " ^ sym ^ " ("
       ^ string_of_list string_of_tuple params
       ^ ") : " ^ string_of_type rt
       ^ string_of_list_option s (string_of_list string_of_stmt)

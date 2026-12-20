@@ -152,11 +152,11 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
   match s with
   | Pass -> ()
   | Assign (sym, e) ->
-      let sym_info, e_info = (typeof symtbl sym, typeof symtbl e) in
+      let sym_info, e_info = (lookup symtbl sym, typeof symtbl e) in
       if sym_info.is_mutable = true then
         if sym_info.sym_type = e_info.sym_type then ()
         else typ_mismatch sym_info.sym_type e_info.sym_type
-      else failwith ("Variable '" ^ string_of_expr sym ^ "' is immutable.")
+      else failwith ("Variable '" ^ sym ^ "' is immutable.")
   | If (e, s1, s2) ->
       let e_info = typeof symtbl e in
       if e_info.sym_type != TBool then typ_mismatch e_info.sym_type TBool
