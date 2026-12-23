@@ -4,12 +4,21 @@ end
 
 let alpha: int = 0x42;
 
-fn foo(bar : int, bb : bool) : bool begin
+fn foo(bar : int) : bool begin
   let a: int = bar - 20;
   let b: int = 5;
   let c: int = 2 - alpha;
   let var: int = add3(a, b, c) * c;
-  if bb then var = 50; else var = 60;
+  while var - c > 1000 do 
+  begin 
+    var = var - c;
+  end
+  if (var > bar) then var = var - 50; else var = var + 60;
   let test: bool = var < 42;
   return test;
+end
+
+fn main() : () begin
+  let t: bool = foo(42);
+  return ();
 end
