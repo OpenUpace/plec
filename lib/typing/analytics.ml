@@ -61,31 +61,19 @@ let rec extend symtbl (sym : string) (info : symbol_info) =
 let is_defined symtbl sym : bool =
   match symtbl.scopes with [] -> false | x :: _ -> Hashtbl.mem x sym
 
-let typ_mismatch (t1 : typ) (t2 : typ) =
+let typ_mismatch t1 t2 loc =
   let error_info =
-    "This expression has type " ^ string_of_type t1
+    string_of_location loc ^ "This expression has type " ^ string_of_type t1
     ^ " but an expression was expected of type " ^ string_of_type t2
   in
   failwith error_info
-
-let rec lookup_global symtbl sym =
-  match Hashtbl.find_opt (get_global_scope symtbl) sym with
-  | Some info -> info
-  | None ->
-      let error_info = "Unbound symbol '" ^ sym ^ "'." in
-      failwith error_info
-
-and get_global_scope symtbl =
-  match List.rev symtbl.scopes with
-  | [] -> failwith "The stack is empty."
-  | global :: _ -> global
 
 (* NOTE: In fact, this function returns symbol_info *)
 let rec typeof symtbl = function
   | Lit (l, loc) -> typeof_lit symtbl l
   | Var (sym, loc) -> lookup symtbl sym loc
-  | BinOp (op, e1, e2, loc) -> typeof_binop symtbl op e1 e2
-  | Call (callee, params, loc) -> typeof_call symtbl callee params
+  | BinOp (op, e1, e2, loc) -> typeof_binop symtbl op e1 e2 loc
+  | Call (callee, params, loc) -> typeof_call symtbl callee params loc
 
 and typeof_lit symtbl lit =
   match lit with
@@ -96,7 +84,7 @@ and typeof_lit symtbl lit =
 (*
  * HACK: Because we have not implemented the type inference; thus, the type of result is empty in error information.
  *)
-and typeof_binop symtbl op e1 e2 =
+and typeof_binop symtbl op e1 e2 loc =
   match op with
   | Add | Sub | Mul ->
       let e1_info, e2_info = (typeof symtbl e1, typeof symtbl e2) in
@@ -105,7 +93,7 @@ and typeof_binop symtbl op e1 e2 =
       else
         typ_mismatch
           (TArrow (e1_info.sym_type, TArrow (e2_info.sym_type, TUnknown)))
-          TInt
+          TInt loc
   | Gt | Lt ->
       let e1_info, e2_info = (typeof symtbl e1, typeof symtbl e2) in
       if e1_info.sym_type = e2_info.sym_type then
@@ -113,11 +101,11 @@ and typeof_binop symtbl op e1 e2 =
       else
         typ_mismatch
           (TArrow (e1_info.sym_type, TArrow (e2_info.sym_type, TUnknown)))
-          (TArrow (TUnknown, TArrow (TUnknown, TBool)))
+          (TArrow (TUnknown, TArrow (TUnknown, TBool))) loc
 
-and typeof_call symtbl callee params =
+and typeof_call symtbl callee params loc =
   let length = List.length params in
-  let fn_info = lookup_global symtbl callee in
+  let fn_info = lookup symtbl callee loc in
   let fn_params = type_length fn_info.sym_type in
   let fn_rt = get_last fn_info.sym_type in
   let params_info = List.map (fun e -> typeof symtbl e) params in
@@ -132,7 +120,7 @@ and typeof_call symtbl callee params =
      ^ string_of_int fn_params ^ " arguments.")
   else if equal fn_info.sym_type params_type' then
     { sym_type = fn_rt; is_mutable = false }
-  else typ_mismatch params_type' fn_info.sym_type
+  else typ_mismatch params_type' fn_info.sym_type loc
 
 and type_length t =
   let rec length acc t =
@@ -157,24 +145,24 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
       let sym_info, e_info = (lookup symtbl sym loc, typeof symtbl e) in
       if sym_info.is_mutable = true then
         if sym_info.sym_type = e_info.sym_type then ()
-        else typ_mismatch sym_info.sym_type e_info.sym_type
-      else failwith ("Variable '" ^ sym ^ "' is immutable.")
+        else typ_mismatch sym_info.sym_type e_info.sym_type loc
+      else failwith (string_of_location loc ^ "Variable '" ^ sym ^ "' is immutable.")
   | If (e, s1, s2, loc) ->
       let e_info = typeof symtbl e in
-      if e_info.sym_type != TBool then typ_mismatch e_info.sym_type TBool
+      if e_info.sym_type != TBool then typ_mismatch e_info.sym_type TBool loc
       else begin
         type_check_stmt symtbl ctx s1;
         type_check_stmt symtbl ctx s2
       end
   | While (e, s, loc) ->
       let e_info = typeof symtbl e in
-      if e_info.sym_type != TBool then typ_mismatch e_info.sym_type TBool
+      if e_info.sym_type != TBool then typ_mismatch e_info.sym_type TBool loc
       else begin
         type_check_stmt symtbl ctx s
       end
   | VarDecl (t, sym, e, loc) ->
       let e_info = typeof symtbl e in
-      if e_info.sym_type <> t then typ_mismatch e_info.sym_type t
+      if e_info.sym_type <> t then typ_mismatch e_info.sym_type t loc
       else extend symtbl sym { sym_type = t; is_mutable = true }
   | Block stmt_list ->
       (* A statement block creates a new scope; 
@@ -184,7 +172,7 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
       exit_scope symtbl
   | Return (e, loc) -> (
       match ctx.ret_typ with
-      | None -> failwith "This expression is not in the function body."
+      | None -> failwith (string_of_location loc ^ "This expression is not in the function body.")
       | Some _ ->
           let e_info = typeof symtbl e in
           ctx.ret_typ <- Some e_info.sym_type)
