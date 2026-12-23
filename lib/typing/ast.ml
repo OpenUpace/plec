@@ -89,8 +89,8 @@ and string_of_literal = function
 and string_of_location = function
   | start_line, start_col, end_line, end_col ->
       if start_line = end_line then
-        "lines " ^ string_of_int start_line ^ " , characters "
-        ^ string_of_int start_col ^ " - " ^ string_of_int end_col ^ " : "
+        "lines " ^ string_of_int start_line ^ ", characters "
+        ^ string_of_int start_col ^ "-" ^ string_of_int end_col ^ " : "
       else
         "lines " ^ string_of_int start_line ^ " - " ^ string_of_int end_line
         ^ " , characters " ^ string_of_int start_col ^ " - "
