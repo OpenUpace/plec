@@ -101,7 +101,8 @@ and typeof_binop symtbl op e1 e2 loc =
       else
         typ_mismatch
           (TArrow (e1_info.sym_type, TArrow (e2_info.sym_type, TUnknown)))
-          (TArrow (TUnknown, TArrow (TUnknown, TBool))) loc
+          (TArrow (TUnknown, TArrow (TUnknown, TBool)))
+          loc
 
 and typeof_call symtbl callee params loc =
   let length = List.length params in
@@ -146,7 +147,9 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
       if sym_info.is_mutable = true then
         if sym_info.sym_type = e_info.sym_type then ()
         else typ_mismatch sym_info.sym_type e_info.sym_type loc
-      else failwith (string_of_location loc ^ "Variable '" ^ sym ^ "' is immutable.")
+      else
+        failwith
+          (string_of_location loc ^ "Variable '" ^ sym ^ "' is immutable.")
   | If (e, s1, s2, loc) ->
       let e_info = typeof symtbl e in
       if e_info.sym_type != TBool then typ_mismatch e_info.sym_type TBool loc
@@ -172,7 +175,10 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
       exit_scope symtbl
   | Return (e, loc) -> (
       match ctx.ret_typ with
-      | None -> failwith (string_of_location loc ^ "This expression is not in the function body.")
+      | None ->
+          failwith
+            (string_of_location loc
+           ^ "This expression is not in the function body.")
       | Some _ ->
           let e_info = typeof symtbl e in
           ctx.ret_typ <- Some e_info.sym_type)
