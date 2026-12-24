@@ -139,7 +139,7 @@ and get_last typ =
   | TUnknown -> TUnknown
   | TArrow (t1, t2) -> get_last t2
 
-let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
+let rec check_stmt symtbl ctx s =
   match s with
   | Pass -> ()
   | Assign (sym, e, loc) ->
@@ -154,14 +154,14 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
       let e_info = typeof symtbl e in
       if e_info.sym_type != TBool then typ_mismatch e_info.sym_type TBool loc
       else begin
-        type_check_stmt symtbl ctx s1;
-        type_check_stmt symtbl ctx s2
+        check_stmt symtbl ctx s1;
+        check_stmt symtbl ctx s2
       end
   | While (e, s, loc) ->
       let e_info = typeof symtbl e in
       if e_info.sym_type != TBool then typ_mismatch e_info.sym_type TBool loc
       else begin
-        type_check_stmt symtbl ctx s
+        check_stmt symtbl ctx s
       end
   | VarDecl (t, sym, e, loc) ->
       let e_info = typeof symtbl e in
@@ -171,7 +171,7 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
       (* A statement block creates a new scope; 
          thus, that enables varible shadowing *)
       enter_scope symtbl;
-      List.iter (fun s -> type_check_stmt symtbl ctx s) stmt_list;
+      List.iter (fun s -> check_stmt symtbl ctx s) stmt_list;
       exit_scope symtbl
   | Return (e, loc) -> (
       match ctx.ret_typ with
@@ -197,5 +197,5 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
       match stmt_list with
       | None -> failwith "This function does not have body."
       | Some stmt_list ->
-          List.iter (fun x -> type_check_stmt symtbl ctx x) stmt_list;
+          List.iter (fun x -> check_stmt symtbl ctx x) stmt_list;
           exit_scope symtbl)
