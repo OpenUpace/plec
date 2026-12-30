@@ -1,0 +1,5 @@
+(library
+ (name ir)
+ (public_name plec.ir)
+ (libraries typing)
+ (wrapped false))
