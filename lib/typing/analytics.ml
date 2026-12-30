@@ -200,3 +200,4 @@ let rec check_stmt symtbl ctx s =
       | Some stmt_list ->
           List.iter (fun x -> check_stmt symtbl ctx x) stmt_list;
           exit_scope symtbl)
+  | Call (callee, params, loc) -> ()

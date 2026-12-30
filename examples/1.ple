@@ -1,8 +1,11 @@
+fn print_int(num : int) : int;
+
 fn add_3 (a : int, b : int, c : int) : int begin
     return a + b + c;
 end
 
 fn main () : () begin
     let a : int = add_3(1, 2, 3) * 6;
+    print_int(a);
     return ();
 end

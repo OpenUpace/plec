@@ -35,6 +35,8 @@ let rec ir_to_c = function
       | Some body ->
           Printf.sprintf "%s %s(%s) {%s}" (type_to_c rt) fn_name
             (params_to_c params) (ir_list_to_c body))
+  | Call (callee, params) ->
+      Printf.sprintf "%s(%s);" callee (string_of_params exp_to_c params)
 
 and exp_to_c = function
   | IntValue n -> string_of_int n

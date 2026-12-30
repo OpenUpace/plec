@@ -35,6 +35,7 @@ type instr =
   | Block of instr list
   | Return of exp_instr
   | FunDecl of string * (string * typ) list * typ * instr list option
+  | Call of string * exp_instr list
 
 let rec lowing_of_expr = function
   | Lit (l, loc) -> (
@@ -73,6 +74,7 @@ let rec lowing_of_stmt = function
               List.map pair_to_pair params,
               type_to_type rt,
               Some (List.map lowing_of_stmt stmt_list) ))
+  | Call (callee, params, loc) -> Call (callee, List.map lowing_of_expr params)
 
 (* TODO: Support more types. *)
 and type_to_type = function
