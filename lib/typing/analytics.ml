@@ -179,9 +179,10 @@ let rec check_stmt symtbl ctx s =
           failwith
             (string_of_location loc
            ^ "This expression is not in the function body.")
-      | Some _ ->
+      | Some rt ->
           let e_info = typeof symtbl e in
-          ctx.ret_typ <- Some e_info.sym_type)
+          if rt = e_info.sym_type then ctx.ret_typ <- Some e_info.sym_type
+          else typ_mismatch e_info.sym_type rt loc)
   | FunDecl (fn_name, params, rt, stmt_list) -> (
       let params_type = List.map snd params in
       let params_type =
@@ -195,7 +196,7 @@ let rec check_stmt symtbl ctx s =
           extend symtbl param { sym_type = param_type; is_mutable = true })
         params;
       match stmt_list with
-      | None -> failwith "This function does not have body."
+      | None -> exit_scope symtbl
       | Some stmt_list ->
           List.iter (fun x -> check_stmt symtbl ctx x) stmt_list;
           exit_scope symtbl)
