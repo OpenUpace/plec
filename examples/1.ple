@@ -1,24 +1,4 @@
-fn add3(a : int, b : int, c : int) : int begin
-  return a + b + c;
-end
-
-let alpha: int = 0x42;
-
-fn foo(bar : int) : bool begin
-  let a: int = bar - 20;
-  let b: int = 5;
-  let c: int = 2 - alpha;
-  let var: int = add3(a, b, c) * c;
-  while var - c > 1000 do 
-  begin 
-    var = var - c;
-  end
-  if (var > bar) then var = var - 50; else var = var + 60;
-  let test: bool = var < 42;
-  return test;
-end
-
 fn main() : () begin
-  let t: bool = foo(42);
-  return ();
+    let a: int = 0x42;
+    return ();
 end
