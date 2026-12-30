@@ -43,7 +43,7 @@ let main filename =
     let result = Parser.prog tokenize lexbuf in
     let symtbl = create () in
     let ctx = { ret_typ = None } in
-    List.iter (fun x -> type_check_stmt symtbl ctx x) result;
+    List.iter (fun x -> check_stmt symtbl ctx x) result;
     print_endline (string_of_list string_of_stmt result)
   with Sys_error msg -> Printf.printf "Error: %s\n" msg
 
