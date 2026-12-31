@@ -28,5 +28,4 @@
           ppxlib
           (ppx_expect :with-test)
           alcotest
-          unix
           ))
