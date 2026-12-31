@@ -60,8 +60,11 @@ let main filename =
     List.iter (fun x -> check_stmt symtbl ctx x) result;
     let ir = List.map lowing_of_stmt result in
     let c_codes = List.map ir_to_c ir in
-    write_c filename c_codes
-  with Sys_error msg -> Printf.printf "Error: %s\n" msg
+    write_c filename c_codes;
+    Unix.system (Filename.quote_command "cc" [ filename ^ ".c" ])
+  with Sys_error msg ->
+    Printf.eprintf "Error: %s\n" msg;
+    exit 1
 
 let () =
   Arg.parse speclist anon_fun usage_msg;
@@ -74,4 +77,4 @@ let () =
         exit 1
   in
 
-  main filename
+  ignore (main filename)

@@ -16,6 +16,7 @@ depends: [
   "ppxlib"
   "ppx_expect" {with-test}
   "alcotest"
+  "unix"
   "odoc" {with-doc}
 ]
 build: [

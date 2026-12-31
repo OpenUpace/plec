@@ -14,7 +14,9 @@ $ cd plec
 $ opam install . --with-test --deps-only -y
 $ dune exec plec -- examples/1.ple # Compile the example
 ```
-> *Note:* you should add runtime/ to /path/to/include/ple/ folder, otherwise you will get some errors.
+> **Note:** you should add runtime/ to /path/to/include/ple/, otherwise you will get some errors.
+
+> **Note:** you shall create the `cc` symbolic link as your **C compiler**, otherwise you will fail to compile.
 
 ## Features
 - Simple semantic analysis and stack-based scope.
