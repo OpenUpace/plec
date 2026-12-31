@@ -27,8 +27,6 @@
 %left TIMES
 %nonassoc THEN
 %nonassoc ELSE
-%nonassoc COLON
-%nonassoc BEGIN
 
 %start <Ast.prog> prog
 
@@ -45,8 +43,9 @@ stmt:
   | LET x = ID COLON t = typ ASSIGN e = expr SEMICOLON { VarDecl (t, x, e, location $startpos $endpos)}
   | RETURN e = expr SEMICOLON { Return (e, location $startpos $endpos) }
   | FN name = ID LPAREN args = separated_list(COMMA, arg); RPAREN COLON t = typ BEGIN s = list(stmt) END { FunDecl (name, args, t, Some s) }
-  | FN name = ID LPAREN args = separated_list(COMMA, arg); RPAREN COLON t = typ { FunDecl (name, args, t, None) }
+  | FN name = ID LPAREN args = separated_list(COMMA, arg); RPAREN COLON t = typ SEMICOLON { FunDecl (name, args, t, None) }
   | BEGIN lst = list(stmt) END { Block (lst) }
+  | id = ID LPAREN e = separated_list(COMMA, expr) RPAREN SEMICOLON { Call(id, e, location $startpos $endpos) }
   ;
 expr:
   | LPAREN e = expr RPAREN { e }

@@ -12,12 +12,15 @@ You should install `git` and `opam` then you might execute the following command
 $ git clone https://github.com/OpenUpace/plec.git
 $ cd plec
 $ opam install . --with-test --deps-only -y
-$ dune exec plec -- examples/1.ple # Run the example
+$ dune exec plec -- examples/1.ple # Compile the example
 ```
+> **Note:** you should add runtime/ to /path/to/include/ple/, otherwise you will get some errors.
+
+> **Note:** you shall create the `cc` symbolic link as your **C compiler**, otherwise you will fail to compile.
 
 ## Features
-- Simple Pascal-like syntax.
 - Simple semantic analysis and stack-based scope.
+- Simple C-based backend.
 
 ---
 

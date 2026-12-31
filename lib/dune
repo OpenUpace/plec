@@ -1,4 +1,4 @@
 (library
  (name plec)
- (libraries typing parse)
+ (libraries typing parse ir)
  (wrapped true))

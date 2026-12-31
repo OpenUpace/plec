@@ -47,6 +47,7 @@ type stmt =
       * (string * typ) list
       * typ
       * stmt list option (* fn function_name(a: typ, ...) : typ [stmt] option *)
+  | Call of string * expr list * location
 
 type prog = stmt list
 
@@ -116,6 +117,8 @@ let rec string_of_stmt = function
       ^ string_of_list string_of_tuple params
       ^ ") : " ^ string_of_type rt
       ^ string_of_list_option s (string_of_list string_of_stmt)
+  | Call (callee, params, loc) ->
+      string_of_location loc ^ callee ^ string_of_list string_of_expr params
 
 and string_of_tuple (tuple : string * typ) =
   match tuple with sym, t -> sym ^ " : " ^ string_of_type t

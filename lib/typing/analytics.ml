@@ -139,7 +139,7 @@ and get_last typ =
   | TUnknown -> TUnknown
   | TArrow (t1, t2) -> get_last t2
 
-let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
+let rec check_stmt symtbl ctx s =
   match s with
   | Pass -> ()
   | Assign (sym, e, loc) ->
@@ -154,14 +154,14 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
       let e_info = typeof symtbl e in
       if e_info.sym_type != TBool then typ_mismatch e_info.sym_type TBool loc
       else begin
-        type_check_stmt symtbl ctx s1;
-        type_check_stmt symtbl ctx s2
+        check_stmt symtbl ctx s1;
+        check_stmt symtbl ctx s2
       end
   | While (e, s, loc) ->
       let e_info = typeof symtbl e in
       if e_info.sym_type != TBool then typ_mismatch e_info.sym_type TBool loc
       else begin
-        type_check_stmt symtbl ctx s
+        check_stmt symtbl ctx s
       end
   | VarDecl (t, sym, e, loc) ->
       let e_info = typeof symtbl e in
@@ -171,7 +171,7 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
       (* A statement block creates a new scope; 
          thus, that enables varible shadowing *)
       enter_scope symtbl;
-      List.iter (fun s -> type_check_stmt symtbl ctx s) stmt_list;
+      List.iter (fun s -> check_stmt symtbl ctx s) stmt_list;
       exit_scope symtbl
   | Return (e, loc) -> (
       match ctx.ret_typ with
@@ -179,9 +179,10 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
           failwith
             (string_of_location loc
            ^ "This expression is not in the function body.")
-      | Some _ ->
+      | Some rt ->
           let e_info = typeof symtbl e in
-          ctx.ret_typ <- Some e_info.sym_type)
+          if rt = e_info.sym_type then ctx.ret_typ <- Some e_info.sym_type
+          else typ_mismatch e_info.sym_type rt loc)
   | FunDecl (fn_name, params, rt, stmt_list) -> (
       let params_type = List.map snd params in
       let params_type =
@@ -195,7 +196,24 @@ let rec type_check_stmt (symtbl : symbol_tbl) (ctx : ctx) (s : stmt) =
           extend symtbl param { sym_type = param_type; is_mutable = true })
         params;
       match stmt_list with
-      | None -> failwith "This function does not have body."
+      | None -> exit_scope symtbl
       | Some stmt_list ->
-          List.iter (fun x -> type_check_stmt symtbl ctx x) stmt_list;
+          List.iter (fun x -> check_stmt symtbl ctx x) stmt_list;
           exit_scope symtbl)
+  | Call (callee, params, loc) ->
+      let length = List.length params in
+      let fn_info = lookup symtbl callee loc in
+      let fn_params = type_length fn_info.sym_type in
+      let fn_rt = get_last fn_info.sym_type in
+      let params_info = List.map (fun e -> typeof symtbl e) params in
+      let params_type = List.map get_type params_info in
+      let params_type' =
+        List.fold_right (fun t acc -> TArrow (t, acc)) params_type fn_rt
+      in
+      if length <> fn_params then
+        failwith
+          ("This statement has " ^ string_of_int length
+         ^ " arguments but the function '" ^ callee ^ "' was expected of "
+         ^ string_of_int fn_params ^ " arguments.")
+      else if equal fn_info.sym_type params_type' then ()
+      else typ_mismatch params_type' fn_info.sym_type loc
