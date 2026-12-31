@@ -200,4 +200,20 @@ let rec check_stmt symtbl ctx s =
       | Some stmt_list ->
           List.iter (fun x -> check_stmt symtbl ctx x) stmt_list;
           exit_scope symtbl)
-  | Call (callee, params, loc) -> ()
+  | Call (callee, params, loc) ->
+      let length = List.length params in
+      let fn_info = lookup symtbl callee loc in
+      let fn_params = type_length fn_info.sym_type in
+      let fn_rt = get_last fn_info.sym_type in
+      let params_info = List.map (fun e -> typeof symtbl e) params in
+      let params_type = List.map get_type params_info in
+      let params_type' =
+        List.fold_right (fun t acc -> TArrow (t, acc)) params_type fn_rt
+      in
+      if length <> fn_params then
+        failwith
+          ("This statement has " ^ string_of_int length
+         ^ " arguments but the function '" ^ callee ^ "' was expected of "
+         ^ string_of_int fn_params ^ " arguments.")
+      else if equal fn_info.sym_type params_type' then ()
+      else typ_mismatch params_type' fn_info.sym_type loc
